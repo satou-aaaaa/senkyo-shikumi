@@ -29,6 +29,12 @@ const len = (s) => [...String(s)].length;
     if (len(t.lead) > 45) bad.push(`${t.id} ひとこと${len(t.lead)}字`);
     if (t.k === "q" && !/[0-9０-９]|条|総務省/.test(t.why)) bad.push(t.id + " 解説に条文か総務省の出どころが無い");
   }
+  // 2026-12-22 おもしろさ：正解だけが長い・極端に長い選び肢は、読まずに長さで当たる。正解だけいちばん長い問いは4割以下、正解はまちがいの長いほうの1.8倍まで
+  {
+    const qs = G.TE.filter((t) => t.k === "q"), L = (t) => [len(t.ans), len(t.w1), len(t.w2)];
+    const uniq = qs.filter((t) => { const l = L(t); return l[0] > Math.max(l[1], l[2]); }), wide = qs.filter((t) => { const l = L(t); return l[0] > 1.8 * Math.max(l[1], l[2]); }).map((t) => t.id);
+    bad.push(...(uniq.length / qs.length > 0.4 ? [`正解だけ長い問いが ${uniq.length}/${qs.length}`] : []), ...wide.map((i) => i + " 正解が長すぎる（まちがいの1.8倍超）"));
+  }
   const n = G.TE.filter((t) => t.k === "q").length, per = Object.keys(G.CAT).map((c) => G.TE.filter((t) => t.k === "q" && t.cat === c).length);
   check(`しくみは${n}（分類ごと ${per.join("・")}）。どれも問い・選び肢3つ・ひとこと・解説・出典があり、長すぎない`, n >= 75 && per.every((x) => x >= 8) && bad.length === 0, bad.join(","));
   check("上級のしくみが12以上", G.TE.filter((t) => t.k === "q" && t.h).length >= 12, G.TE.filter((t) => t.h).length);
